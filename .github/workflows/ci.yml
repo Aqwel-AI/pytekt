@@ -2,11 +2,38 @@ name: CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, "release/**"]
   pull_request:
     branches: [main, master]
 
 jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build wheel from source distribution
+        env:
+          PYTEKT_NO_SPLASH: "1"
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install build twine
+          python -m build
+          python -m twine check --strict dist/*
+      - name: Install and smoke test the wheel outside the checkout
+        env:
+          PYTEKT_NO_SPLASH: "1"
+        run: |
+          python -m pip install dist/*.whl
+          expected_version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          cd "$RUNNER_TEMP"
+          python -c 'import sys, pytekt; from importlib.metadata import version; assert pytekt.__version__ == version("pytekt") == sys.argv[1]; import pytekt.bots, pytekt.agent' "$expected_version"
+          python -m pytekt --version
+          python -m pytekt agent --help
+          python -m pip check
+
   test:
     runs-on: ubuntu-latest
     strategy:
@@ -20,15 +47,18 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Install package
+      - name: Install dependencies and build extensions
         run: |
           python -m pip install --upgrade pip
+          pip install setuptools wheel pybind11
           pip install -e ".[dev]"
+          python setup.py build_ext --inplace
 
-      - name: Run tests
+      - name: Run test suite
         run: |
-          python -m pytest tests/test_db_sqlite.py tests/test_db_query.py tests/test_db_chat_bridge.py tests/test_install_splash.py tests/test_universe_units.py tests/test_universe_time.py tests/test_universe_coordinates.py tests/test_universe_observing.py tests/test_universe_cosmology.py tests/test_universe_web_api.py tests/test_universe_server.py tests/test_universe_native.py tests/test_physics_units.py tests/test_physics_mechanics.py tests/test_physics_integrators.py tests/test_physics_systems.py tests/test_physics_pipeline.py tests/test_physics_native.py tests/test_physics_web_api.py tests/test_physics_server.py -q
+          python -m pytest -v
 
       - name: DB demo smoke
         run: |
-          python -m aion.db.examples.demo_connect
+          python -m pytekt.db.examples.demo_connect
+
