@@ -228,4 +228,8 @@ id_ecdsa*
 !RELEASE_*.md
 !r_pytekt/README.md
 
+# Keep internal release documents local, including those previously tracked.
+RELEASE_v0.2.1.md
+RELEASE_v0.2.2_WORK.md
+
 
