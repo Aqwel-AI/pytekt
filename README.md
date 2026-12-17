@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="0.2.0v.png" alt="Aqwel AI — PyTekt v0.2.0 major new release, now available" width="100%" />
-</p>
-
 # PyTekt
 
 **Official open-source product from [Aqwel AI](https://aqwelai.xyz/) · v0.2.1**
